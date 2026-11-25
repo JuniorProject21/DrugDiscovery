@@ -9,3 +9,23 @@ deploy/.env
 # Python and notebook caches
 __pycache__/
 .ipynb_checkpoints/
+
+# Report archives. Built from report/lean/ and shared by other means; git keeps
+# every version of a binary forever, so committing these would make the
+# repository tens of megabytes heavier for good.
+report/*.zip
+
+# LaTeX build output. Regenerated on every compile.
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
+report/build/
+report/upload/
+report/final_report/
