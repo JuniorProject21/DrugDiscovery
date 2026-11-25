@@ -18,7 +18,7 @@ from app.services.google import GoogleTokenVerifier
 from app.services.llm import ChatClient
 from app.services.phone import SmsSender
 from app.services.predictions import PredictionService
-from app.services.ratelimit import AuthRateLimits
+from app.services.ratelimit import AuthRateLimits, PredictionRateLimits
 
 
 @dataclass
@@ -32,6 +32,7 @@ class Container:
     inference: InferenceService
     tokens: TokenService
     auth_limits: AuthRateLimits
+    prediction_limits: PredictionRateLimits
     namer: PubChemNamer
     email_sender: EmailSender | None  # None: password reset by email is switched off
     sms_sender: SmsSender  # no SMS provider is configured, so codes go to the server log

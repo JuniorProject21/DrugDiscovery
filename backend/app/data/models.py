@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -167,6 +168,9 @@ class Prediction(Base):
     reliability: Mapped[str | None] = mapped_column(String(8))  # high | medium | low, from nearest_similarity
     pic50: Mapped[float | None] = mapped_column(Float)
     adme: Mapped[dict | None] = mapped_column(JSON)
+    # False when `score` is a ranking score rather than a calibrated probability (the three-way
+    # hybrid). Stored per prediction, so a row always says which kind of number it holds.
+    calibrated: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 

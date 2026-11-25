@@ -30,7 +30,8 @@ from app.services.email import ConsoleEmailSender, EmailSender, SmtpEmailSender
 from app.services.phone import ConsoleSmsSender
 from app.services.google import GoogleTokenVerifier
 from app.services.llm import ChatClient
-from app.services.ratelimit import AuthRateLimits
+from app.services.audit import AuditLogMiddleware
+from app.services.ratelimit import AuthRateLimits, PredictionRateLimits
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         tokens=TokenService(settings.jwt_secret, settings.jwt_expiry_minutes),
         auth_limits=AuthRateLimits(),
+        prediction_limits=PredictionRateLimits(),
         namer=PubChemNamer(enabled=settings.pubchem_lookup),
         email_sender=_email_sender(settings),
         sms_sender=ConsoleSmsSender(),
@@ -84,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="InhibitAI API", version="1.0.0", lifespan=lifespan)
     app.state.container = container
+    # Every request is logged with its outcome; refusals at WARNING (Table 6-5, logging).
+    app.add_middleware(AuditLogMiddleware)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
 
     api = APIRouter(prefix="/api/v1")

@@ -106,7 +106,10 @@ data class Compound(
     val formula: String? = null,
     val molecularWeight: Double? = null,
     val status: PredictionStatus,
-    val confidence: Int,              // 0..100
+    val confidence: Int,              // 0..100; only a percentage when [calibrated]
+    // False when the model behind this result ranks rather than estimates a probability. Such a
+    // score is shown as a number out of 1, never as "% confident".
+    val calibrated: Boolean = true,
     val score: Float,                 // fraction of trees voting active; not a probability of being right
     val threshold: Float,             // the score at or above which the model calls a compound active
     val timestamp: LocalDateTime,

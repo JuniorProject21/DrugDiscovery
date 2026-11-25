@@ -105,6 +105,7 @@ class ChemistryService:
 
     def prepare(self, smiles: str) -> PreparedMolecule:
         mol = self.standardise(self.parse(smiles))
+        self.check_organic(mol, smiles)
         try:
             inchikey = Chem.MolToInchiKey(mol) or None
         except Exception:
@@ -117,6 +118,24 @@ class ChemistryService:
             molecular_weight=round(Descriptors.MolWt(mol), 3),
             heavy_atoms=mol.GetNumHeavyAtoms(),
             mol=mol,
+        )
+
+    @staticmethod
+    def check_organic(mol: Chem.Mol, smiles: str) -> None:
+        """Refuses anything with no carbon left after standardisation.
+
+        Keeping the largest fragment is right for a drug salt -- aspirin hydrochloride becomes
+        aspirin -- but for a wholly inorganic input there is no parent to keep, so the counter-ion
+        becomes the compound: "[Na+].[Cl-]" would be standardised to Cl, uncharged to HCl, and
+        predicted and named as hydrochloric acid. Better to say no than to answer about a
+        molecule the user never asked about.
+        """
+        if any(atom.GetSymbol() == "C" for atom in mol.GetAtoms()):
+            return
+        raise InvalidSmilesError(
+            "This has no carbon in it, so it isn't an organic compound this model can judge. "
+            "Salts are reduced to their largest fragment, so an inorganic salt like [Na+].[Cl-] "
+            "would end up being scored as its counter-ion."
         )
 
     # ---------- similarity ----------

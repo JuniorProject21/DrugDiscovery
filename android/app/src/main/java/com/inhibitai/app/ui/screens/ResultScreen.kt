@@ -205,23 +205,31 @@ private fun ResultHeader(c: Compound) {
             VSpace(8.dp)
             Text("${c.target} Inhibitor", fontSize = 17.sp, color = TextSecondary)
             VSpace(10.dp)
-            ConfidenceCard(c.confidence, color)
+            ConfidenceCard(c.confidence, c.score, c.calibrated, color)
         }
     }
 }
 
 @Composable
-private fun ConfidenceCard(confidence: Int, color: Color) {
+private fun ConfidenceCard(confidence: Int, score: Float, calibrated: Boolean, color: Color) {
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
     val fraction by animateFloatAsState(if (started) confidence / 100f else 0f, tween(900), label = "confidence")
     GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            // A model that ranks rather than estimates a probability has no percentage to show,
+            // so its own score is shown as a number out of 1 and named for what it is.
             val label = @Composable { modifier: Modifier ->
-                Text("Confidence", fontSize = 14.sp, color = TextSecondary, maxLines = 2, modifier = modifier)
+                Text(
+                    if (calibrated) "Confidence" else "Model score",
+                    fontSize = 14.sp, color = TextSecondary, maxLines = 2, modifier = modifier,
+                )
             }
             val value = @Composable {
-                Text("$confidence%", fontSize = 18.sp, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(
+                    if (calibrated) "$confidence%" else String.format(Locale.US, "%.2f", score),
+                    fontSize = 18.sp, color = TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1,
+                )
             }
             // This card shares its row with the structure, so at a large font size the two
             // pieces go one above the other rather than fighting over the width.
@@ -248,6 +256,14 @@ private fun ConfidenceCard(confidence: Int, color: Color) {
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(50))
                         .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.85f), color))),
+                )
+            }
+            if (!calibrated) {
+                VSpace(8.dp)
+                Text(
+                    "A ranking score out of 1, not a probability. Use it to order compounds, " +
+                        "not to say how likely one is to be active.",
+                    fontSize = 12.sp, lineHeight = 17.sp, color = TextMuted,
                 )
             }
         }
@@ -365,13 +381,16 @@ private fun WhyThisResultCard(vm: InhibitViewModel, c: Compound, onLearnMore: ()
                         fontSize = 13.sp, lineHeight = 19.sp, color = TextMuted,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
-                    VSpace(14.dp)
-                    // Opens the assistant, which explains these same numbers in plain English.
-                    OutlineActionButton(
-                        Icons.AutoMirrored.Outlined.Chat, "Learn more", onClick = onLearnMore,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    )
                 }
+            }
+            // The assistant works from the prediction's own numbers, not from the fragments, so
+            // it stays available on a model that cannot break its score down.
+            if (state !is ExplainState.Loading) {
+                VSpace(14.dp)
+                OutlineActionButton(
+                    Icons.AutoMirrored.Outlined.Chat, "Learn more", onClick = onLearnMore,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                )
             }
         }
     }

@@ -120,6 +120,9 @@ data class PredictionDto(
     val label: String,
     val score: Double,
     val confidence: Double,
+    // False when the server's score is a ranking score rather than a calibrated probability
+    // (the three-way hybrid). Defaults true for anything stored before the field existed.
+    val calibrated: Boolean = true,
     val threshold: Double,
     @SerialName("p_value_active") val pValueActive: Double? = null,
     @SerialName("p_value_inactive") val pValueInactive: Double? = null,

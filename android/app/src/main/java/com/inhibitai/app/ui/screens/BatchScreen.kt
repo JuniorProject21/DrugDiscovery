@@ -62,7 +62,9 @@ fun BatchScreen(
     onOpenCompound: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    var saveToHistory by rememberSaveable { mutableStateOf(false) }
+    // On by default: people expect a screening run to be in their history afterwards, and
+    // finding it missing is worse than a long list, which multi-select and swipe can clear.
+    var saveToHistory by rememberSaveable { mutableStateOf(true) }
     var sort by rememberSaveable { mutableStateOf(BatchSort.FILE) }
     val state = vm.batchState
 

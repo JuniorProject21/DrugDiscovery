@@ -37,7 +37,9 @@ if connection is not None:
     run_migrations(connection)
 else:
     if config.config_file_name:
-        fileConfig(config.config_file_name)
+        # disable_existing_loggers defaults to True, which would switch off every logger the
+        # app has already configured -- including the audit log -- for the rest of the process.
+        fileConfig(config.config_file_name, disable_existing_loggers=False)
     from app.config import get_settings
 
     engine = create_engine(get_settings().database_url)

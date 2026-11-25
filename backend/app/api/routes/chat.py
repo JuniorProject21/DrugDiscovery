@@ -45,6 +45,9 @@ def ask_about_result(body: ChatRequest, container=Depends(get_container),
         "score": result.score,
         "threshold": result.threshold,
         "confidence": result.confidence,
+        # Whether that number is a probability at all. Without this the assistant reads a
+        # ranking score as "86% confident", which is the one thing it must never say.
+        "calibrated": result.calibrated,
         "reliability": result.reliability,
         "nearest_similarity": result.nearest_similarity,
         "model_version": model_version,

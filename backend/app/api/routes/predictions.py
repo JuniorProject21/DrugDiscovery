@@ -27,9 +27,26 @@ def _target(container=Depends(get_container)) -> str:
     return container.settings.target_name
 
 
+def _limit(limiter, user: User) -> None:
+    """Caps how much model work one account can ask for (Table 6-5, denial of service).
+
+    Keyed by account rather than by address: every one of these routes needs a token, so the
+    account is the thing worth limiting, and it cannot be changed by reconnecting.
+    """
+    key = str(user.id)
+    if not limiter.allow(key):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "That is a lot of predictions in a short time. Please wait a moment and try again.",
+            headers={"Retry-After": str(limiter.retry_after(key))},
+        )
+
+
 @router.post("", response_model=PredictResponse, status_code=status.HTTP_201_CREATED)
 def create_prediction(body: SmilesRequest, user: User = Depends(get_current_user),
-                      service: PredictionService = Depends(get_prediction_service), target: str = Depends(_target)):
+                      service: PredictionService = Depends(get_prediction_service), target: str = Depends(_target),
+                      container=Depends(get_container)):
+    _limit(container.prediction_limits.predict_per_user, user)
     try:
         submission, cached = service.predict(user, body.smiles)
     except InvalidSmilesError as exc:
@@ -60,12 +77,14 @@ def similar_predictions(body: SimilarRequest, user: User = Depends(get_current_u
 
 @router.post("/batch", response_model=BatchResponse)
 def predict_batch(body: BatchRequest, user: User = Depends(get_current_user),
-                  service: PredictionService = Depends(get_prediction_service), target: str = Depends(_target)):
+                  service: PredictionService = Depends(get_prediction_service), target: str = Depends(_target),
+                  container=Depends(get_container)):
     """Screen a whole uploaded file of SMILES at once (progress report section 6.6 did this by hand).
 
     Rows that cannot be read come back with the reason rather than failing the request, so the app
     can show exactly which lines of the file need fixing.
     """
+    _limit(container.prediction_limits.batch_per_user, user)
     try:
         rows = body.rows()
     except ValueError as exc:
@@ -87,6 +106,7 @@ def predict_batch(body: BatchRequest, user: User = Depends(get_current_user),
 def explain_prediction(body: SmilesRequest, container=Depends(get_container),
                        user: User = Depends(get_current_user)):
     """Which fragments of this compound pushed its score, and by how much."""
+    _limit(container.prediction_limits.explain_per_user, user)
     try:
         prepared = container.chemistry.prepare(body.smiles)
         model_version, explanation = container.inference.explain(prepared.canonical_smiles)

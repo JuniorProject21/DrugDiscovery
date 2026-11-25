@@ -154,3 +154,21 @@ def test_the_facts_block_never_claims_adme_was_predicted():
     assert "Rule-based ADME" in block
     assert "0.100" in block and "0.795" in block
     assert "C(N)(=O)c  +0.110" in block
+
+
+def test_a_ranking_score_is_never_handed_to_the_assistant_as_a_percentage():
+    """The hybrid model ranks rather than estimates a probability. The grounding block must not
+    contain a confidence figure, or the assistant will repeat it as one."""
+    from app.services.llm import facts_prompt
+
+    base = {
+        "name": "XYZ-003", "canonical_smiles": "NC(=O)c1ccccc1", "label": "active",
+        "score": 0.864, "threshold": 0.624, "confidence": 0.864,
+    }
+    calibrated = facts_prompt(base | {"calibrated": True})
+    assert "confidence 86%" in calibrated
+
+    ranking = facts_prompt(base | {"calibrated": False})
+    assert "ranking score 0.864 out of 1" in ranking
+    assert "confidence" not in ranking.split("IMPORTANT")[0], "no confidence figure may be given"
+    assert "RANKING SCORE, not a calibrated probability" in ranking

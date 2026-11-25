@@ -71,6 +71,39 @@ enum class HistoryFilter(val label: String, val key: String) {
 
 enum class SortOrder(val label: String) { NEWEST("Newest"), OLDEST("Oldest"), CONFIDENCE("Confidence") }
 
+/**
+ * What the History list shows: the filter, then the search, then the sort, in that order.
+ *
+ * Pulled out of the screen so it can be tested on its own. Search looks at every name the
+ * compound has, because a user may know it as "Olaparib", as "16F" or by its structure.
+ */
+fun historyResults(
+    compounds: List<Compound>,
+    filter: HistoryFilter,
+    query: String,
+    sort: SortOrder,
+): List<Compound> = compounds
+    .filter { c ->
+        when (filter) {
+            HistoryFilter.ALL -> true
+            HistoryFilter.ACTIVE -> c.status == PredictionStatus.ACTIVE
+            HistoryFilter.INACTIVE -> c.status == PredictionStatus.INACTIVE
+            HistoryFilter.UNCERTAIN -> c.status == PredictionStatus.UNCERTAIN
+            HistoryFilter.SAVED -> c.isSaved
+        }
+    }
+    .filter { c ->
+        query.isBlank() ||
+            listOfNotNull(c.name, c.smiles, c.commonName, c.iupacName).any { it.contains(query, true) }
+    }
+    .let { list ->
+        when (sort) {
+            SortOrder.NEWEST -> list.sortedByDescending { it.timestamp }
+            SortOrder.OLDEST -> list.sortedBy { it.timestamp }
+            SortOrder.CONFIDENCE -> list.sortedByDescending { it.confidence }
+        }
+    }
+
 @Composable
 fun HistoryScreen(
     vm: InhibitViewModel,
@@ -87,26 +120,7 @@ fun HistoryScreen(
     val picked = remember { mutableStateListOf<String>() }
     val selecting = picked.isNotEmpty()
 
-    val results = vm.compounds
-        .filter { c ->
-            when (filter) {
-                HistoryFilter.ALL -> true
-                HistoryFilter.ACTIVE -> c.status == PredictionStatus.ACTIVE
-                HistoryFilter.INACTIVE -> c.status == PredictionStatus.INACTIVE
-                HistoryFilter.UNCERTAIN -> c.status == PredictionStatus.UNCERTAIN
-                HistoryFilter.SAVED -> c.isSaved
-            }
-        }
-        .filter { c ->
-            query.isBlank() || listOfNotNull(c.name, c.smiles, c.commonName, c.iupacName).any { it.contains(query, true) }
-        }
-        .let { list ->
-            when (sort) {
-                SortOrder.NEWEST -> list.sortedByDescending { it.timestamp }
-                SortOrder.OLDEST -> list.sortedBy { it.timestamp }
-                SortOrder.CONFIDENCE -> list.sortedByDescending { it.confidence }
-            }
-        }
+    val results = historyResults(vm.compounds, filter, query, sort)
 
     // A row that was deleted, or filtered out of view, shouldn't stay ticked behind the scenes.
     val visibleIds = results.map { it.id }.toSet()
@@ -132,7 +146,9 @@ fun HistoryScreen(
                             withStyle(SpanStyle(color = TextPrimary)) { append("Prediction ") }
                             withStyle(SpanStyle(color = PurpleLight)) { append("History") }
                         },
-                        fontSize = 38.sp, fontWeight = FontWeight.Bold,
+                        // lineHeight has to grow with the text, or the two lines of the title
+                        // overlap once the phone's font size is turned up.
+                        fontSize = 38.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold,
                     )
                     Text("View and manage your past predictions.", fontSize = 18.sp, color = TextSecondary)
                     VSpace(6.dp)

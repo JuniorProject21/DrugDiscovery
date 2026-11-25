@@ -53,6 +53,21 @@ class RateLimiter:
 
 
 @dataclass
+class PredictionRateLimits:
+    """Caps on the work one account can ask for.
+
+    Table 6-5 lists denial of service through "extremely complex or invalid SMILES strings that
+    require heavy model processing". A prediction costs about 26 ms and a full batch about
+    12 seconds of CPU, so these are generous for a person and restrictive for a script.
+    """
+
+    predict_per_user: RateLimiter = field(default_factory=lambda: RateLimiter(120, 60))
+    batch_per_user: RateLimiter = field(default_factory=lambda: RateLimiter(10, 10 * 60))
+    explain_per_user: RateLimiter = field(default_factory=lambda: RateLimiter(60, 60))
+    chat_per_user: RateLimiter = field(default_factory=lambda: RateLimiter(30, 10 * 60))
+
+
+@dataclass
 class AuthRateLimits:
     login_per_ip: RateLimiter = field(default_factory=lambda: RateLimiter(30, 15 * 60))
     login_per_email: RateLimiter = field(default_factory=lambda: RateLimiter(10, 15 * 60))

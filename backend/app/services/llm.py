@@ -112,10 +112,23 @@ def facts_prompt(facts: dict) -> str:
     lines = [f"Compound: {facts.get('name') or 'unnamed'}", f"SMILES: {facts['canonical_smiles']}"]
     if facts.get("formula"):
         lines.append(f"Formula: {facts['formula']}")
-    lines.append(
-        f"Verdict: {facts['label']} (model score {facts['score']:.3f}, decision threshold "
-        f"{facts['threshold']:.3f}, confidence {facts.get('confidence', 0) * 100:.0f}%)"
-    )
+    if facts.get("calibrated", True):
+        lines.append(
+            f"Verdict: {facts['label']} (model score {facts['score']:.3f}, decision threshold "
+            f"{facts['threshold']:.3f}, confidence {facts.get('confidence', 0) * 100:.0f}%)"
+        )
+    else:
+        # This model ranks compounds; its score is not a probability, so no percentage is given
+        # to the assistant at all. It cannot report a number it was never told.
+        lines.append(
+            f"Verdict: {facts['label']} (ranking score {facts['score']:.3f} out of 1, decision "
+            f"threshold {facts['threshold']:.3f})"
+        )
+        lines.append(
+            "IMPORTANT: this model produces a RANKING SCORE, not a calibrated probability. Never "
+            "describe the score as a confidence, a probability, a percentage or a likelihood of "
+            "being active. It only orders compounds against each other."
+        )
     if facts.get("reliability"):
         similarity = facts.get("nearest_similarity")
         nearest = f", nearest training compound {similarity:.2f} similar" if similarity is not None else ""

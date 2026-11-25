@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     allowed_signup_emails: str = ""
 
     # Inference service
-    model_bundle_path: Path = BACKEND_DIR / "models" / "parp1_bundle.joblib"
+    model_bundle_path: Path = BACKEND_DIR / "models" / "parp1_et_gin_80_20.joblib"
     allow_stub_model: bool = False
     preload_model: bool = True
     skip_bundle_reference_check: bool = False

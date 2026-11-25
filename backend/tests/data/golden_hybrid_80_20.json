@@ -1,0 +1,67 @@
+{
+ "olaparib": {
+  "smiles": "C1CC1C(=O)N2CCN(CC2)C(=O)C3=C(C=CC(=C3)CC4=NNC(=O)C5=CC=CC=C54)F",
+  "label": "active",
+  "score": 0.9524
+ },
+ "rucaparib": {
+  "smiles": "CNCC1=CC=C(C=C1)C2=C3CCNC(=O)C4=C3C(=CC(=C4)F)N2",
+  "label": "active",
+  "score": 0.9211
+ },
+ "veliparib": {
+  "smiles": "C[C@@]1(CCCN1)C2=NC3=C(C=CC=C3N2)C(=O)N",
+  "label": "active",
+  "score": 0.8577
+ },
+ "niraparib": {
+  "smiles": "C1C[C@H](CNC1)C2=CC=C(C=C2)N3C=C4C=CC=C(C4=N3)C(=O)N",
+  "label": "active",
+  "score": 0.9931
+ },
+ "talazoparib": {
+  "smiles": "CN1C(=NC=N1)[C@@H]2[C@H](NC3=CC(=CC4=C3C2=NNC4=O)F)C5=CC=C(C=C5)F",
+  "label": "active",
+  "score": 0.9682
+ },
+ "pamiparib": {
+  "smiles": "C[C@]12CCCN1CC3=NNC(=O)C4=C5C3=C2NC5=CC(=C4)F",
+  "label": "active",
+  "score": 0.832
+ },
+ "3-aminobenzamide": {
+  "smiles": "C1=CC(=CC(=C1)N)C(=O)N",
+  "label": "inactive",
+  "score": 0.029
+ },
+ "benzamide": {
+  "smiles": "C1=CC=C(C=C1)C(=O)N",
+  "label": "inactive",
+  "score": 0.0206
+ },
+ "aspirin": {
+  "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O",
+  "label": "inactive",
+  "score": 0.2133
+ },
+ "caffeine": {
+  "smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C",
+  "label": "inactive",
+  "score": 0.3707
+ },
+ "paracetamol": {
+  "smiles": "CC(=O)NC1=CC=C(C=C1)O",
+  "label": "inactive",
+  "score": 0.1273
+ },
+ "ibuprofen": {
+  "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+  "label": "inactive",
+  "score": 0.3445
+ },
+ "metformin": {
+  "smiles": "CN(C)C(=N)N=C(N)N",
+  "label": "inactive",
+  "score": 0.2101
+ }
+}

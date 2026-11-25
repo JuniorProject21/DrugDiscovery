@@ -408,6 +408,7 @@ internal fun SubmissionDto.toCompound(): Compound {
         molecularWeight = molecularWeight,
         status = status(p.label),
         confidence = (p.confidence * 100).roundToInt().coerceIn(0, 100),
+        calibrated = p.calibrated,
         score = p.score.toFloat(),
         threshold = p.threshold.toFloat(),
         timestamp = OffsetDateTime.parse(createdAt).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime(),

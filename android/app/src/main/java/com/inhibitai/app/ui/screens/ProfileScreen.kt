@@ -81,7 +81,7 @@ fun ProfileScreen(
                     HorizontalDivider(color = CardBorder)
                     SettingRow(Icons.Outlined.SupportAgent, "Help: reading results", onClick = { dialog = ProfileDialog.HELP })
                     HorizontalDivider(color = CardBorder)
-                    SettingRow(Icons.Outlined.Info, "About InhibitAI", value = "v1.0", onClick = { dialog = ProfileDialog.ABOUT })
+                    SettingRow(Icons.Outlined.Info, "About InhibitAI", onClick = { dialog = ProfileDialog.ABOUT })
                 }
             }
             VSpace(16.dp)
@@ -111,7 +111,6 @@ private fun modelText(vm: InhibitViewModel): String {
     if (info.isStub) return "The server has no trained model loaded, so results are placeholders."
     return buildString {
         appendLine("Version: ${info.version}")
-        appendLine("Extra Trees classifier on Morgan fingerprints (radius 3, 2048 bits).")
         info.threshold?.let { appendLine(String.format(Locale.US, "Decision threshold: %.3f", it)) }
         info.conformalConfidence?.let {
             appendLine(String.format(Locale.US, "Commits to Active or Inactive only at %.0f%% confidence; otherwise it says Uncertain.", it * 100))
@@ -119,10 +118,6 @@ private fun modelText(vm: InhibitViewModel): String {
         if (info.minSimilarity != null && info.highSimilarity != null) {
             appendLine(String.format(Locale.US, "Reliability: High from %.1f similarity to the nearest training compound, Medium from %.1f, Low below.",
                 info.highSimilarity, info.minSimilarity))
-        }
-        if (info.metrics.isNotEmpty()) {
-            appendLine()
-            info.metrics.forEach { (key, value) -> appendLine("${key.replace('_', ' ')}: $value") }
         }
     }.trim()
 }
@@ -136,11 +131,9 @@ private const val HELP_TEXT =
         "Names come from PubChem. New compounds have no name there: tap Rename on the result to label them."
 
 private const val ABOUT_TEXT =
-    "InhibitAI v1.0 predicts whether a compound inhibits human PARP-1, from its SMILES.\n\n" +
+    "InhibitAI predicts whether a compound inhibits human PARP-1, from its SMILES.\n\n" +
         "Senior project, Computer Science Department, College of Computing and Informatics, University of Sharjah " +
         "(Fall 2026/2027).\n\n" +
-        "Team: Ayah Daoud Aldhaher, Iman Musharaf, Maryam Muhammad Yusuf, Rawan Yasir Albarakati.\n" +
-        "Supervisor: Dr. Karam Sallam.\n\n" +
         "Predictions are computational and need confirming in the lab."
 
 @Composable

@@ -11,12 +11,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+import joblib
 import numpy as np
 from rdkit import Chem, DataStructs
 from rdkit.Chem import rdFingerprintGenerator
 
 from app.domain.adme import profile as adme_profile
 from app.domain.chemistry import ChemistryService, InvalidSmilesError
+from app.domain.inference.graph import GraphHybridModel, is_graph_hybrid_artifact
+from app.domain.inference.hybrid import HybridModel, is_hybrid_artifact
 from app.domain.inference.bundle import BundleError, ModelBundle, load_bundle
 from app.domain.inference.conformal import threshold_confidence
 from app.domain.inference.explain import Explanation, explain_prediction
@@ -47,6 +50,9 @@ class InferenceResult:
     reliability: str | None  # high | medium | low
     pic50: float | None
     adme: dict | None
+    #: False when `score` is a ranking score rather than a calibrated probability, as it is for
+    #: the three-way hybrid. Nothing may show an uncalibrated score as a percentage certainty.
+    calibrated: bool = True
 
 
 class InferenceModel(Protocol):
@@ -145,6 +151,8 @@ class BundleModel:
         pic50 = float(b.regressor.predict(x)[0]) if b.regressor is not None else None
         return InferenceResult(
             label=label, score=p, score_std=p_std, confidence=float(confidence),
+            # Conformal prediction backs this one, so the number means what it says.
+            calibrated=True,
             threshold=b.threshold, p_value_active=pa, p_value_inactive=pi,
             nearest_similarity=nearest, in_domain=in_domain, reliability=reliability, pic50=pic50,
             # Computed from the structure (Lipinski, Veber, structural alerts), not predicted by
@@ -212,7 +220,8 @@ class StubModel:
         p = int.from_bytes(digest[:4], "big") / 2**32
         return InferenceResult(
             label="active" if p >= self.threshold else "inactive", score=p, score_std=None,
-            confidence=threshold_confidence(p, self.threshold), threshold=self.threshold,
+            confidence=threshold_confidence(p, self.threshold), calibrated=False,
+            threshold=self.threshold,
             p_value_active=None, p_value_inactive=None, nearest_similarity=None, in_domain=None,
             reliability=None, pic50=None,
             # The activity numbers above are placeholders, but ADME is read off the structure, so
@@ -268,6 +277,13 @@ class InferenceService:
     def _load_model(self) -> InferenceModel:
         if self.bundle_path.exists():
             log.info("Loading model bundle %s", self.bundle_path)
+            # The group's hybrid is a plain dict rather than a ModelBundle, so which model runs
+            # follows from the file the path points at; nothing else has to change to switch.
+            raw = joblib.load(self.bundle_path)
+            if is_graph_hybrid_artifact(raw):
+                return GraphHybridModel(raw)
+            if is_hybrid_artifact(raw):
+                return HybridModel(raw)
             return BundleModel.from_path(self.bundle_path, self.chemistry,
                                          skip_reference_check=self.skip_reference_check)
         if self.allow_stub:

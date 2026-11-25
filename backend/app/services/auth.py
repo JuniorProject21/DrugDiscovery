@@ -7,6 +7,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+from uuid import uuid4
 import jwt
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -86,7 +87,10 @@ class TokenService:
 
     def issue(self, user_id: int) -> tuple[str, int]:
         now = datetime.now(timezone.utc)
-        payload = {"sub": str(user_id), "iat": now, "exp": now + self.expiry}
+        # jti makes every token distinct even for two sign-ins in the same second, so
+        # "a new token at every login" is literally true and a token can be identified
+        # individually if revocation is ever added.
+        payload = {"sub": str(user_id), "iat": now, "exp": now + self.expiry, "jti": uuid4().hex}
         return jwt.encode(payload, self._secret, algorithm=self.algorithm), int(self.expiry.total_seconds())
 
     def verify(self, token: str) -> int:

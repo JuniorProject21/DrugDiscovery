@@ -194,6 +194,9 @@ class PredictionOut(BaseModel):
     score: float = Field(description="Fraction of trees voting active, 0-1. Not a probability of being right")
     score_std: float | None = Field(description="Spread of the score across ensemble members")
     confidence: float
+    calibrated: bool = Field(
+        description="False when score is a ranking score rather than a calibrated probability. "
+                    "An uncalibrated score must not be shown as a percentage certainty.")
     threshold: float
     p_value_active: float | None
     p_value_inactive: float | None
@@ -210,7 +213,7 @@ class PredictionOut(BaseModel):
     def of(cls, p: Prediction, target: str) -> "PredictionOut":
         return cls(
             label=p.label, score=p.score, score_std=p.score_std, confidence=p.confidence,
-            threshold=p.threshold, p_value_active=p.p_value_active, p_value_inactive=p.p_value_inactive,
+            calibrated=p.calibrated, threshold=p.threshold, p_value_active=p.p_value_active, p_value_inactive=p.p_value_inactive,
             nearest_similarity=p.nearest_similarity, in_domain=p.in_domain, reliability=p.reliability,
             pic50=p.pic50, adme=p.adme,
             model_version=p.model_version, target=target,

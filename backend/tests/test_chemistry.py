@@ -99,3 +99,33 @@ def test_server_cleaning_matches_the_notebook(smiles):
     assert Chem.MolToSmiles(ours) == Chem.MolToSmiles(theirs)
     gen = rdFingerprintGenerator.GetMorganGenerator(radius=3, fpSize=2048)
     assert (gen.GetFingerprintAsNumPy(ours) == gen.GetFingerprintAsNumPy(theirs)).all()
+
+
+# ---------- salts and counter-ions ----------
+
+@pytest.mark.parametrize("smiles", ["[Na+].[Cl-]", "[Na+]", "[Cl-]", "O", "[Ca+2].[Cl-].[Cl-]"])
+def test_an_inorganic_input_is_refused_rather_than_scored_as_its_counter_ion(smiles):
+    """Standardisation keeps the largest fragment, so table salt would otherwise come back as
+    hydrochloric acid and be predicted and named as that."""
+    chemistry = ChemistryService()
+    with pytest.raises(InvalidSmilesError, match="no carbon"):
+        chemistry.prepare(smiles)
+
+
+def test_a_drug_salt_is_still_reduced_to_its_parent():
+    """The counter-ion stripping itself is right and has to keep working."""
+    chemistry = ChemistryService()
+    assert chemistry.prepare("CC(=O)Oc1ccccc1C(=O)O.Cl").canonical_smiles == "CC(=O)Oc1ccccc1C(=O)O"
+    assert chemistry.prepare("NC(=O)c1ccccc1.[Na+].[Cl-]").canonical_smiles == "NC(=O)c1ccccc1"
+
+
+def test_the_validate_endpoint_explains_the_refusal(make_client):
+    from conftest import register
+
+    client = make_client()
+    auth = register(client)  # every route but sign-in needs a token
+    answer = client.post("/api/v1/chem/validate", json={"smiles": "[Na+].[Cl-]"}, headers=auth)
+    assert answer.status_code == 200
+    body = answer.json()
+    assert body["valid"] is False
+    assert "no carbon" in body["error"]
